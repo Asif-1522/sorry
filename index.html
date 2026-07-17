@@ -1,0 +1,1098 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smartphone Chat Popup UI</title>
+  <style>
+    :root {
+      --bg: #c8e1ea;
+      --phone: #c7cec1;
+      --phone-edge: #2a303a;
+      --chat-bg: #8597b8;
+      --header: #cae3a5;
+      --sent: #d9f8ae;
+      --received: #f7e9ff;
+      --bubble-shadow: rgba(17, 24, 39, 0.18);
+      --btn-shadow: 0 8px 18px rgba(0, 0, 0, 0.16);
+      --radius-pill: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: #121212;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .stage {
+      text-align: center;
+      width: 100%;
+      max-width: 1100px;
+      padding: 24px 16px;
+      min-height: 100dvh;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      min-height: calc(100dvh - 48px);
+    }
+
+    .title {
+      margin: 0 0 26px;
+      color: #132235;
+      font-size: clamp(34px, 6vw, 62px);
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      text-transform: lowercase;
+      text-shadow: 0 2px 10px rgba(255, 255, 255, 0.35);
+      line-height: 1.06;
+    }
+
+    .title span {
+      color: #ff496d;
+    }
+
+    .phone {
+      margin: 0 auto;
+      width: min(430px, 95vw);
+      aspect-ratio: 9 / 18.7;
+      background: linear-gradient(180deg, #d2d9cc, var(--phone));
+      border: 3px solid var(--phone-edge);
+      border-radius: 42px;
+      padding: 12px;
+      box-shadow:
+        0 22px 46px rgba(0, 0, 0, 0.25),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .phone::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 10px;
+      transform: translateX(-50%);
+      width: 104px;
+      height: 23px;
+      background: #111;
+      border-radius: 40px;
+      z-index: 4;
+    }
+
+    .phone::after {
+      content: "";
+      position: absolute;
+      right: -4px;
+      top: 110px;
+      width: 4px;
+      height: 92px;
+      border-radius: 6px;
+      background: #232831;
+      box-shadow: -1px 0 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .screen {
+      margin-top: 22px;
+      border-radius: 30px;
+      overflow: hidden;
+      height: calc(100% - 22px);
+      display: flex;
+      flex-direction: column;
+      background: var(--chat-bg);
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .header {
+      height: 64px;
+      background: var(--header);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 13px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .user {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: #3f2e2c;
+      color: #ffd6a7;
+      font-size: 12px;
+    }
+
+    .icons {
+      display: flex;
+      gap: 8px;
+      color: #2e4a2f;
+      font-weight: 700;
+      opacity: 0.95;
+    }
+
+    .icons span {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.34);
+      font-size: 14px;
+      transition: transform 140ms ease, background 140ms ease;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .icons span:hover {
+      transform: scale(1.04);
+      background: rgba(255, 255, 255, 0.52);
+    }
+
+    .call-icon {
+      cursor: pointer;
+    }
+
+    .menu-icon {
+      cursor: pointer;
+      position: relative;
+    }
+
+    .quick-menu {
+      position: absolute;
+      top: 76px;
+      right: 14px;
+      width: 208px;
+      border-radius: 12px;
+      background: #ffffff;
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.2);
+      padding: 6px;
+      z-index: 25;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    .menu-btn {
+      width: 100%;
+      border: 0;
+      border-radius: 8px;
+      text-align: left;
+      padding: 11px 10px;
+      background: transparent;
+      color: #263242;
+      font-size: 14px;
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .menu-btn:hover {
+      background: #f1f5ff;
+    }
+
+    .chat {
+      flex: 1;
+      padding: 18px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(255, 255, 255, 0.1), transparent 34%),
+        var(--chat-bg);
+      position: relative;
+    }
+
+    .bubble {
+      max-width: 78%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 16px;
+      line-height: 1.25;
+      box-shadow: 0 5px 12px var(--bubble-shadow);
+      transform-origin: bottom;
+      animation: pop 340ms ease both;
+      opacity: 0;
+    }
+
+    .sent {
+      align-self: flex-end;
+      background: var(--sent);
+      border-top-right-radius: 4px;
+    }
+
+    .received {
+      align-self: flex-start;
+      background: var(--received);
+      border-top-left-radius: 4px;
+    }
+
+    .hint {
+      align-self: flex-start;
+      margin-top: 8px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--received);
+      color: #2b67f6;
+      font-size: 16px;
+      font-weight: 700;
+      box-shadow: 0 5px 12px rgba(17, 24, 39, 0.18);
+      opacity: 0;
+      transform: translateY(12px) scale(0.95);
+      border: 0;
+      border-top-left-radius: 4px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 140ms ease, filter 140ms ease;
+      touch-action: manipulation;
+    }
+
+    .hint:hover {
+      transform: translateY(0) scale(1.02);
+      filter: brightness(0.97);
+    }
+
+    .gift-wrap {
+      width: min(520px, 95vw);
+      margin: 8px auto 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .cry-gif {
+      width: min(230px, 60vw);
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.16));
+    }
+
+    .apology-card {
+      width: min(340px, 86vw);
+      background: linear-gradient(180deg, #d170ad, #cc619f);
+      border-radius: 14px;
+      padding: 18px 16px 14px;
+      color: #ffe9f5;
+      text-align: center;
+      box-shadow: 0 14px 24px rgba(69, 30, 58, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+
+    .apology-card p {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.55;
+      font-weight: 600;
+    }
+
+    .gift-btn {
+      margin-top: 14px;
+      border: 0;
+      border-radius: var(--radius-pill);
+      background: #f5efe9;
+      color: #5c4c43;
+      font-size: 17px;
+      font-weight: 700;
+      padding: 11px 22px;
+      cursor: pointer;
+      box-shadow: var(--btn-shadow);
+      font-family: inherit;
+      touch-action: manipulation;
+    }
+
+    .gift-btn:hover {
+      filter: brightness(0.98);
+    }
+
+    .loading-wrap {
+      width: min(620px, 95vw);
+      margin: 18px auto 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+    }
+
+    #sectionThree {
+      background: #ffffff;
+      min-height: calc(100vh - 48px);
+      padding: 18px 0 28px;
+    }
+
+    .hearts-loader {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hearts-loader span {
+      font-size: 28px;
+      color: #9fa9b4;
+      animation: heart-fill 1.2s infinite;
+    }
+
+    .hearts-loader span:nth-child(1) { animation-delay: 0s; }
+    .hearts-loader span:nth-child(2) { animation-delay: 0.15s; }
+    .hearts-loader span:nth-child(3) { animation-delay: 0.3s; }
+    .hearts-loader span:nth-child(4) { animation-delay: 0.45s; }
+    .hearts-loader span:nth-child(5) { animation-delay: 0.6s; }
+
+    .loading-text {
+      margin: -4px 0 0;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: #4e5966;
+      text-transform: uppercase;
+    }
+
+    .kiss-gif {
+      width: min(280px, 70vw);
+      height: auto;
+      display: block;
+      background: transparent;
+      mix-blend-mode: multiply;
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.18));
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+      transition: opacity 400ms ease, transform 400ms ease;
+    }
+
+    .kiss-gif.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .sorry-wrap {
+      width: min(560px, 95vw);
+      margin: 16px auto 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .sorry-gif {
+      width: min(320px, 78vw);
+      height: auto;
+      display: block;
+      background: transparent;
+      mix-blend-mode: multiply;
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.18));
+    }
+
+    .final-actions {
+      margin-top: 16px;
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .final-btn {
+      border: 0;
+      border-radius: var(--radius-pill);
+      padding: 10px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: var(--btn-shadow);
+      min-height: 44px;
+      touch-action: manipulation;
+    }
+
+    .final-btn.forgive {
+      background: #7ad59a;
+      color: #153524;
+    }
+
+    .final-btn.punishment {
+      background: #ff9bb0;
+      color: #5a1e2d;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .result-wrap {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .result-gif {
+      width: min(320px, 78vw);
+      height: auto;
+      display: block;
+      background: transparent;
+      mix-blend-mode: multiply;
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.18));
+    }
+
+    .back-btn {
+      border: 0;
+      border-radius: var(--radius-pill);
+      padding: 10px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      background: #ffffff;
+      color: #263242;
+      box-shadow: var(--btn-shadow);
+      min-height: 44px;
+      touch-action: manipulation;
+    }
+
+    .call-interface {
+      position: absolute;
+      inset: 64px 0 0 0;
+      background: linear-gradient(180deg, #d9e2f4, #c1d0ec);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 18px 22px;
+      z-index: 20;
+    }
+
+    .call-top {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .calling-gif {
+      width: min(230px, 64vw);
+      height: auto;
+      display: block;
+      mix-blend-mode: multiply;
+    }
+
+    .call-name {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+      color: #1d2530;
+    }
+
+    .call-status {
+      margin: 0;
+      font-size: 13px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #5a6574;
+      font-weight: 700;
+    }
+
+    .call-actions {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .call-action-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .call-action-label {
+      font-size: 12px;
+      color: #344152;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .call-actions.center {
+      justify-content: center;
+    }
+
+    .call-btn {
+      border: 0;
+      border-radius: var(--radius-pill);
+      padding: 12px 18px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      min-width: 120px;
+      min-height: 46px;
+      box-shadow: var(--btn-shadow);
+      touch-action: manipulation;
+    }
+
+    .call-btn.decline {
+      background: #e64b52;
+    }
+
+    .call-btn.answer {
+      background: #20b76b;
+    }
+
+    .call-btn.hug {
+      background: #3f7cff;
+    }
+
+    .call-btn.reject {
+      background: #e64b52;
+    }
+
+    .composer {
+      height: 54px;
+      background: rgba(30, 42, 58, 0.96);
+      display: flex;
+      align-items: center;
+      padding: 8px 10px;
+    }
+
+    .input {
+      width: 100%;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.05);
+      color: #d5deeb;
+      padding: 10px 14px;
+      font-size: 14px;
+    }
+
+    .input::placeholder {
+      color: rgba(213, 222, 235, 0.75);
+    }
+
+    @media (max-width: 700px) {
+      .stage {
+        padding: 12px 8px 18px;
+      }
+
+      .title {
+        font-size: clamp(24px, 8vw, 36px);
+        margin-bottom: 16px;
+        line-height: 1.1;
+      }
+
+      .phone {
+        width: min(100vw - 10px, 420px);
+        height: min(86dvh, 780px);
+        aspect-ratio: auto;
+        border-radius: 34px;
+        padding: 8px;
+      }
+
+      .phone::before {
+        width: 88px;
+        height: 20px;
+        top: 7px;
+      }
+
+      .phone::after {
+        top: 95px;
+        height: 72px;
+      }
+
+      .screen {
+        margin-top: 18px;
+        height: calc(100% - 18px);
+        border-radius: 24px;
+      }
+
+      .header {
+        height: 56px;
+        font-size: 15px;
+      }
+
+      .chat {
+        padding: 12px 10px 10px;
+      }
+
+      .bubble,
+      .hint {
+        font-size: 14px;
+      }
+
+      .quick-menu {
+        top: 66px;
+        right: 8px;
+        width: 184px;
+      }
+
+      .loading-wrap {
+        gap: 16px;
+        margin-top: 10px;
+      }
+
+      .kiss-gif,
+      .result-gif,
+      .sorry-gif {
+        width: min(260px, 80vw);
+      }
+
+      .calling-gif {
+        width: min(210px, 70vw);
+      }
+
+      .call-actions {
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .call-btn {
+        width: 100%;
+      }
+
+      .incoming-call-actions {
+        gap: 24px;
+        justify-content: center;
+      }
+
+      .incoming-call-actions .call-action-item {
+        flex: 0 0 auto;
+      }
+
+      .incoming-call-actions .call-btn {
+        width: 76px;
+        height: 76px;
+        min-width: 76px;
+        min-height: 76px;
+        border-radius: 50%;
+        padding: 0;
+        font-size: 26px;
+        display: grid;
+        place-items: center;
+      }
+
+      .incoming-call-actions .call-action-label {
+        font-size: 13px;
+      }
+
+      #sectionThree,
+      #sectionFour,
+      #sectionTwo,
+      #sectionOne {
+        min-height: calc(100dvh - 24px);
+      }
+    }
+
+    @keyframes pop {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.92);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes hint-in {
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes heart-fill {
+      0%, 100% {
+        color: #9fa9b4;
+        transform: scale(0.95);
+      }
+      40% {
+        color: #ff4b74;
+        transform: scale(1.15);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <section class="view active" id="sectionOne">
+      <h1 class="title">messed up? <br /> this might fix it <span>❤</span></h1>
+
+      <section class="phone" aria-label="Smartphone chat mockup">
+        <div class="screen">
+          <header class="header">
+            <div class="user">
+              <div class="avatar">🧑</div>
+              <div>Mannu <span style="color:#d81b60;">❤</span></div>
+            </div>
+            <div class="icons">
+              <span>📹</span>
+              <span class="call-icon" id="callIcon">📞</span>
+              <span class="menu-icon" id="menuIcon">⋮</span>
+            </div>
+          </header>
+
+          <div class="chat" id="chatBox"></div>
+
+          <div class="composer">
+            <input class="input" placeholder="Add comment..." aria-label="Message input" />
+          </div>
+
+          <div class="call-interface hidden" id="callInterface">
+            <div class="call-top" id="incomingCallView">
+              <img class="calling-gif" src="calling.gif" alt="Calling animation" loading="eager" decoding="async" />
+              <p class="call-name">Mannu ❤️</p>
+              <p class="call-status">incoming call...</p>
+
+              <div class="call-actions incoming-call-actions">
+                <div class="call-action-item">
+                  <button class="call-btn decline" id="declineCallBtn" type="button" aria-label="Decline call">❌</button>
+                  <span class="call-action-label">Decline</span>
+                </div>
+                <div class="call-action-item">
+                  <button class="call-btn answer" id="answerCallBtn" type="button" aria-label="Answer call">📞</button>
+                  <span class="call-action-label">Accept</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="call-top hidden" id="postAnswerView">
+              <img class="calling-gif" src="calling.gif" alt="Call connected animation" loading="eager" decoding="async" />
+              <p class="call-name">Mannu ❤️</p>
+              <p class="call-status">call connected</p>
+
+              <div class="call-actions">
+                <button class="call-btn hug" id="giveHugBtn" type="button">Give Hug</button>
+                <button class="call-btn reject" id="rejectAfterAnswerBtn" type="button">Reject</button>
+              </div>
+            </div>
+
+            <div class="call-top hidden" id="hugView">
+              <img class="calling-gif" id="hugGif" src="phone-hug-online-hug.gif" alt="Phone hug animation" loading="eager" decoding="async" />
+              <p class="call-name">virtual hug sent 🤗</p>
+              <p class="call-status">stay connected</p>
+
+              <div class="call-actions center">
+                <button class="call-btn reject" id="rejectFromHugBtn" type="button">Reject</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="quick-menu hidden" id="quickMenu">
+            <button class="menu-btn" type="button" data-menu-action="clear-chat">🔄 Refresh (Clear Chat)</button>
+            <button class="menu-btn" type="button" data-menu-action="compliment">💖 Send Compliment</button>
+            <button class="menu-btn" type="button" data-menu-action="joke">😂 Fun Joke</button>
+            <button class="menu-btn" type="button" data-menu-action="replay">🎬 Replay Messages</button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section class="view" id="sectionTwo">
+      <h1 class="title">for you only <span>❤</span></h1>
+      <div class="gift-wrap">
+        <img class="cry-gif" src="crying.gif" alt="Crying sorry animation" />
+        <div class="apology-card">
+          <p>
+            I'm really sorry, okay? I messed up and I know I hurt you. That was not cool of me at all.
+            You matter to me a lot and I hate that I made you feel bad. Please forgive me.
+          </p>
+          <button class="gift-btn" type="button">Accept This Gift</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="sectionThree">
+      <div class="loading-wrap">
+        <div class="hearts-loader" aria-label="Loading hearts">
+          <span>❤</span>
+          <span>❤</span>
+          <span>❤</span>
+          <span>❤</span>
+          <span>❤</span>
+        </div>
+        <p class="loading-text">Loading your present...</p>
+        <img class="kiss-gif" id="kissGif" src="kiss.gif" alt="Kiss present gif" loading="eager" decoding="async" />
+      </div>
+    </section>
+
+    <section class="view" id="sectionFour">
+      <h1 class="title" id="sectionFourTitle">please forgive me 🥺</h1>
+      <div class="sorry-wrap">
+        <img class="sorry-gif" id="sorryGif" src="sorry.gif" alt="Sorry gif" loading="eager" decoding="async" />
+        <div class="final-actions" id="choiceActions">
+          <button class="final-btn forgive" type="button">Forgive</button>
+          <button class="final-btn punishment" type="button">Punishment</button>
+        </div>
+        <div class="result-wrap hidden" id="resultWrap">
+          <img class="result-gif" id="resultGif" src="" alt="Result gif" loading="eager" decoding="async" />
+          <button class="back-btn" id="backToChoices" type="button">Back</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const messages = [
+      { text: "Im soo done with you 😒", type: "sent", delay: 220 },
+      { text: "im sorry babe i know i messed up 😔", type: "received", delay: 900 },
+      { text: "but i made smth for you", type: "received", delay: 1600 }
+    ];
+
+    const chatBox = document.getElementById("chatBox");
+    const giftButton = document.querySelector(".gift-btn");
+    const kissGif = document.getElementById("kissGif");
+    const sectionFour = document.getElementById("sectionFour");
+    const callIcon = document.getElementById("callIcon");
+    const menuIcon = document.getElementById("menuIcon");
+    const quickMenu = document.getElementById("quickMenu");
+    const callInterface = document.getElementById("callInterface");
+    const incomingCallView = document.getElementById("incomingCallView");
+    const postAnswerView = document.getElementById("postAnswerView");
+    const hugView = document.getElementById("hugView");
+    const declineCallBtn = document.getElementById("declineCallBtn");
+    const answerCallBtn = document.getElementById("answerCallBtn");
+    const giveHugBtn = document.getElementById("giveHugBtn");
+    const rejectAfterAnswerBtn = document.getElementById("rejectAfterAnswerBtn");
+    const rejectFromHugBtn = document.getElementById("rejectFromHugBtn");
+    const hugGif = document.getElementById("hugGif");
+    const forgiveButton = document.querySelector(".final-btn.forgive");
+    const punishmentButton = document.querySelector(".final-btn.punishment");
+    const choiceActions = document.getElementById("choiceActions");
+    const resultWrap = document.getElementById("resultWrap");
+    const resultGif = document.getElementById("resultGif");
+    const backToChoices = document.getElementById("backToChoices");
+    const sorryGif = document.getElementById("sorryGif");
+    const sectionFourTitle = document.getElementById("sectionFourTitle");
+    const messageList = [...messages];
+    let kissLoopInterval;
+    let resultGifLoopInterval;
+    let hintTimer;
+    let sectionThreeTimer;
+
+    const preloadedKissGif = new Image();
+    preloadedKissGif.src = "kiss.gif";
+    const preloadedForgiveGif = new Image();
+    preloadedForgiveGif.src = "forgive.gif";
+    const preloadedPunishmentGif = new Image();
+    preloadedPunishmentGif.src = "punishment.gif";
+    const preloadedCallingGif = new Image();
+    preloadedCallingGif.src = "calling.gif";
+    const preloadedHugGif = new Image();
+    preloadedHugGif.src = "phone-hug-online-hug.gif";
+
+    const resetCallUI = () => {
+      incomingCallView.classList.remove("hidden");
+      postAnswerView.classList.add("hidden");
+      hugView.classList.add("hidden");
+    };
+
+    const goToHomePage = () => {
+      callInterface.classList.add("hidden");
+      resetCallUI();
+      document.getElementById("sectionOne").classList.add("active");
+      document.getElementById("sectionTwo").classList.remove("active");
+      document.getElementById("sectionThree").classList.remove("active");
+      document.getElementById("sectionFour").classList.remove("active");
+    };
+
+    const goToSectionTwo = () => {
+      const sectionOne = document.getElementById("sectionOne");
+      const sectionTwo = document.getElementById("sectionTwo");
+      sectionOne.classList.remove("active");
+      sectionTwo.classList.add("active");
+    };
+
+    const appendHintMessage = () => {
+      const hint = document.createElement("button");
+      hint.className = "bubble received hint";
+      hint.textContent = "Click on me";
+      hint.type = "button";
+      hint.addEventListener("click", goToSectionTwo);
+      chatBox.appendChild(hint);
+    };
+
+    const spawnMessage = (text, type = "received") => {
+      const bubble = document.createElement("div");
+      bubble.className = `bubble ${type}`;
+      bubble.textContent = text;
+      chatBox.appendChild(bubble);
+    };
+
+    const replayChat = () => {
+      clearTimeout(hintTimer);
+      chatBox.innerHTML = "";
+      messageList.forEach((msg) => {
+        setTimeout(() => {
+          spawnMessage(msg.text, msg.type);
+        }, msg.delay);
+      });
+      hintTimer = setTimeout(appendHintMessage, 2300);
+    };
+
+    replayChat();
+
+    giftButton.addEventListener("click", () => {
+      const sectionTwo = document.getElementById("sectionTwo");
+      const sectionThree = document.getElementById("sectionThree");
+      sectionTwo.classList.remove("active");
+      sectionThree.classList.add("active");
+
+      kissGif.classList.remove("show");
+      setTimeout(() => {
+        kissGif.classList.add("show");
+      }, 350);
+
+      clearInterval(kissLoopInterval);
+      clearTimeout(sectionThreeTimer);
+      kissLoopInterval = setInterval(() => {
+        kissGif.src = "";
+        kissGif.src = "kiss.gif";
+      }, 2800);
+
+      sectionThreeTimer = setTimeout(() => {
+        clearInterval(kissLoopInterval);
+        sectionThree.classList.remove("active");
+        sectionFour.classList.add("active");
+      }, 4000);
+    });
+
+    const showResultGif = (gifPath) => {
+      clearInterval(resultGifLoopInterval);
+      choiceActions.classList.add("hidden");
+      sorryGif.classList.add("hidden");
+      resultWrap.classList.remove("hidden");
+      resultGif.src = gifPath;
+
+      resultGifLoopInterval = setInterval(() => {
+        resultGif.src = "";
+        resultGif.src = gifPath;
+      }, 2200);
+    };
+
+    punishmentButton.addEventListener("click", () => {
+      sectionFourTitle.innerHTML = "you deserve it 😠";
+      showResultGif("punishment.gif");
+    });
+
+    forgiveButton.addEventListener("click", () => {
+      sectionFourTitle.innerHTML = "i love you 🥹";
+      showResultGif("forgive1.gif");
+    });
+
+    backToChoices.addEventListener("click", () => {
+      clearInterval(resultGifLoopInterval);
+      resultWrap.classList.add("hidden");
+      choiceActions.classList.remove("hidden");
+      sorryGif.classList.remove("hidden");
+      resultGif.src = "";
+      sectionFourTitle.innerHTML = "please forgive me 🥺";
+    });
+
+    callIcon.addEventListener("click", () => {
+      resetCallUI();
+      quickMenu.classList.add("hidden");
+      callInterface.classList.remove("hidden");
+    });
+
+    declineCallBtn.addEventListener("click", () => {
+      goToHomePage();
+    });
+
+    answerCallBtn.addEventListener("click", () => {
+      incomingCallView.classList.add("hidden");
+      postAnswerView.classList.remove("hidden");
+    });
+
+    giveHugBtn.addEventListener("click", () => {
+      postAnswerView.classList.add("hidden");
+      hugView.classList.remove("hidden");
+      hugGif.src = "";
+      hugGif.src = "phone-hug-online-hug.gif";
+    });
+
+    rejectAfterAnswerBtn.addEventListener("click", () => {
+      goToHomePage();
+    });
+
+    rejectFromHugBtn.addEventListener("click", () => {
+      goToHomePage();
+    });
+
+    menuIcon.addEventListener("click", (event) => {
+      event.stopPropagation();
+      quickMenu.classList.toggle("hidden");
+    });
+
+    quickMenu.addEventListener("click", (event) => {
+      const target = event.target.closest("[data-menu-action]");
+      if (!target) return;
+
+      const action = target.getAttribute("data-menu-action");
+      if (action === "clear-chat") {
+        chatBox.innerHTML = "";
+      } else if (action === "compliment") {
+        spawnMessage("you are my favorite person 💖", "received");
+      } else if (action === "joke") {
+        spawnMessage("punishment joke: one extra hug for me 😄", "received");
+      } else if (action === "replay") {
+        replayChat();
+      }
+      quickMenu.classList.add("hidden");
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!quickMenu.contains(event.target) && !menuIcon.contains(event.target)) {
+        quickMenu.classList.add("hidden");
+      }
+    });
+  </script>
+
+<audio id="bgMusic" loop><source src="maafi.mp3" type="audio/mpeg"></audio>
+
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+ const bgMusic=document.getElementById('bgMusic');
+ if(!bgMusic) return;
+ const start=()=>{
+   bgMusic.play().catch(()=>{});
+   document.removeEventListener('click',start);
+   document.removeEventListener('touchstart',start);
+   document.removeEventListener('keydown',start);
+ };
+ document.addEventListener('click',start);
+ document.addEventListener('touchstart',start);
+ document.addEventListener('keydown',start);
+});
+</script>
+
+</body>
+</html>
